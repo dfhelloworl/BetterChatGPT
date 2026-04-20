@@ -11,6 +11,7 @@ import TickIcon from '@icon/TickIcon';
 import FolderIcon from '@icon/FolderIcon';
 import useStore from '@store/store';
 import { ChatTag } from '@type/chat';
+import { getTagColor, getTagTextColor } from '@utils/tag';
 import TagContextMenu from './TagContextMenu';
 
 const ChatHistoryClass = {
@@ -164,7 +165,11 @@ const ChatHistory = React.memo(
                   <span className='truncate'>{_title}</span>
                   {tag && (
                     <span
-                      className='inline-flex items-center gap-1 px-1.5 py-0.5 text-xs rounded bg-gray-700 text-gray-300 flex-shrink-0'
+                      className='inline-flex items-center gap-1 px-1.5 py-0.5 text-xs rounded flex-shrink-0'
+                      style={{
+                        backgroundColor: getTagColor(tag),
+                        color: getTagTextColor(getTagColor(tag)),
+                      }}
                       title={getTagDisplayName(tag, t)}
                     >
                       <FolderIcon className='h-3 w-3' />

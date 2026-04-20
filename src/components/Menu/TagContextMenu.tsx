@@ -6,6 +6,7 @@ import TickIcon from '@icon/TickIcon';
 import PlusIcon from '@icon/PlusIcon';
 import CrossIcon from '@icon/CrossIcon';
 import useHideOnOutsideClick from '@hooks/useHideOnOutsideClick';
+import { getTagColor } from '@utils/tag';
 
 const defaultTags: ChatTag[] = ['work', 'study', 'other'];
 
@@ -104,7 +105,10 @@ const TagContextMenu = ({
           }`}
           onClick={() => setTag()}
         >
-          <span>{t('noTag')}</span>
+          <span className='flex items-center gap-2'>
+            <span className='h-3 w-3 rounded-full border-2 border-gray-600 border-dashed' />
+            {t('noTag')}
+          </span>
           {!currentTag && <TickIcon className='h-4 w-4 text-green-500' />}
         </button>
 
@@ -116,7 +120,13 @@ const TagContextMenu = ({
             }`}
             onClick={() => setTag(tag)}
           >
-            <span>{getTagDisplayName(tag, t)}</span>
+            <span className='flex items-center gap-2'>
+              <span
+                className='h-3 w-3 rounded-full flex-shrink-0'
+                style={{ backgroundColor: getTagColor(tag) }}
+              />
+              {getTagDisplayName(tag, t)}
+            </span>
             {currentTag === tag && <TickIcon className='h-4 w-4 text-green-500' />}
           </button>
         ))}
@@ -126,7 +136,13 @@ const TagContextMenu = ({
             className={`w-full flex items-center justify-between px-3 py-2 text-sm text-gray-100 hover:bg-gray-800 rounded transition-colors bg-gray-800`}
             onClick={() => setTag(currentTag)}
           >
-            <span>{currentTag}</span>
+            <span className='flex items-center gap-2'>
+              <span
+                className='h-3 w-3 rounded-full flex-shrink-0'
+                style={{ backgroundColor: getTagColor(currentTag) }}
+              />
+              {currentTag}
+            </span>
             <TickIcon className='h-4 w-4 text-green-500' />
           </button>
         )}
