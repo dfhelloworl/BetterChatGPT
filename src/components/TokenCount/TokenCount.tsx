@@ -10,12 +10,22 @@ const TokenCount = React.memo(() => {
   const generating = useStore((state) => state.generating);
   const messages = useStore(
     (state) =>
-      state.chats ? state.chats[state.currentChatIndex].messages : [],
+      state.chats &&
+      state.chats.length > 0 &&
+      state.currentChatIndex >= 0 &&
+      state.currentChatIndex < state.chats.length &&
+      state.chats[state.currentChatIndex]
+        ? state.chats[state.currentChatIndex].messages
+        : [],
     shallow
   );
 
   const model = useStore((state) =>
-    state.chats
+    state.chats &&
+    state.chats.length > 0 &&
+    state.currentChatIndex >= 0 &&
+    state.currentChatIndex < state.chats.length &&
+    state.chats[state.currentChatIndex]
       ? state.chats[state.currentChatIndex].config.model
       : 'gpt-3.5-turbo'
   );

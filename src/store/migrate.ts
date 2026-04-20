@@ -147,48 +147,55 @@ export const migrateV8 = (persistedState: Record<string, unknown>) => {
     tagNameToIdMap[tagName] = id;
   });
 
-  const chats = persistedState.chats as OldChatInterface[] | undefined;
-  if (chats) {
+  const chats = persistedState.chats;
+  if (chats && Array.isArray(chats)) {
     const usedColors = new Set(Object.values(tags).map((t) => t.color));
     chats.forEach((chat) => {
-      if (chat.tag && !defaultTagNames.includes(chat.tag)) {
-        if (!tagNameToIdMap[chat.tag]) {
-          const id = uuidv4();
-          let color = '';
-          for (const c of tagColorPalette) {
-            if (!usedColors.has(c)) {
-              color = c;
-              usedColors.add(c);
-              break;
+      if (chat && typeof chat === 'object' && 'tag' in chat && typeof chat.tag === 'string') {
+        const tagValue = chat.tag as string;
+        if (!defaultTagNames.includes(tagValue)) {
+          if (!tagNameToIdMap[tagValue]) {
+            const id = uuidv4();
+            let color = '';
+            for (const c of tagColorPalette) {
+              if (!usedColors.has(c)) {
+                color = c;
+                usedColors.add(c);
+                break;
+              }
             }
+            if (!color) {
+              color = tagColorPalette[Math.floor(Math.random() * tagColorPalette.length)];
+            }
+            tags[id] = {
+              id,
+              name: tagValue,
+              color,
+              order: tagOrder++,
+            };
+            tagNameToIdMap[tagValue] = id;
           }
-          if (!color) {
-            color = tagColorPalette[Math.floor(Math.random() * tagColorPalette.length)];
-          }
-          tags[id] = {
-            id,
-            name: chat.tag,
-            color,
-            order: tagOrder++,
-          };
-          tagNameToIdMap[chat.tag] = id;
         }
       }
     });
 
     chats.forEach((chat) => {
-      const chatRecord = chat as unknown as Record<string, unknown>;
-      if (chat.tag) {
-        const tagId = tagNameToIdMap[chat.tag];
-        if (tagId) {
-          chatRecord.tagId = tagId;
+      if (chat && typeof chat === 'object') {
+        const chatRecord = chat as Record<string, unknown>;
+        const hasTag = 'tag' in chatRecord && typeof chatRecord.tag === 'string';
+        if (hasTag) {
+          const tagValue = chatRecord.tag as string;
+          const tagId = tagNameToIdMap[tagValue];
+          if (tagId) {
+            chatRecord.tagId = tagId;
+          } else {
+            chatRecord.tagId = UNCATEGORIZED_TAG_ID;
+          }
         } else {
           chatRecord.tagId = UNCATEGORIZED_TAG_ID;
         }
-      } else {
-        chatRecord.tagId = UNCATEGORIZED_TAG_ID;
+        delete chatRecord.tag;
       }
-      delete chatRecord.tag;
     });
   }
 
