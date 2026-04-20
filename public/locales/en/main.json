@@ -50,6 +50,9 @@
   "tagWork": "Work",
   "tagStudy": "Study",
   "tagOther": "Other",
-  "customTag": "Custom Tag",
-  "enterTagName": "Enter tag name..."
+  "customTag": "New Tag",
+  "enterTagName": "Enter tag name...",
+  "rename": "Rename",
+  "changeColor": "Change Color",
+  "deleteTag": "Delete Tag"
 }

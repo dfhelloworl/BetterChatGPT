@@ -11,8 +11,8 @@ import {
   ChatHistoryInterface,
   ChatHistoryFolderInterface,
   ChatInterface,
-  ChatTag,
   FolderCollection,
+  UNCATEGORIZED_TAG_ID,
 } from '@type/chat';
 
 const ChatHistoryList = () => {
@@ -32,12 +32,12 @@ const ChatHistoryList = () => {
     []
   );
   const [filter, setFilter] = useState<string>('');
-  const [selectedTag, setSelectedTag] = useState<ChatTag | undefined>(undefined);
+  const [selectedTagId, setSelectedTagId] = useState<string | undefined>(undefined);
 
   const chatsRef = useRef<ChatInterface[]>(useStore.getState().chats || []);
   const foldersRef = useRef<FolderCollection>(useStore.getState().folders);
   const filterRef = useRef<string>(filter);
-  const selectedTagRef = useRef<ChatTag | undefined>(selectedTag);
+  const selectedTagIdRef = useRef<string | undefined>(selectedTagId);
 
   const updateFolders = useRef(() => {
     const _folders: ChatHistoryFolderInterface = {};
@@ -64,13 +64,10 @@ const ChatHistoryList = () => {
         )
           return;
 
-        const currentTagFilter = selectedTagRef.current;
-        if (currentTagFilter !== undefined) {
-          if (currentTagFilter === null) {
-            if (chat.tag) return;
-          } else {
-            if (chat.tag !== currentTagFilter) return;
-          }
+        const currentTagFilter = selectedTagIdRef.current;
+        const chatTagId = chat.tagId || UNCATEGORIZED_TAG_ID;
+        if (currentTagFilter !== undefined && chatTagId !== currentTagFilter) {
+          return;
         }
 
         if (!chat.folder) {
@@ -140,9 +137,9 @@ const ChatHistoryList = () => {
   }, [filter]);
 
   useEffect(() => {
-    selectedTagRef.current = selectedTag;
+    selectedTagIdRef.current = selectedTagId;
     updateFolders();
-  }, [selectedTag]);
+  }, [selectedTagId]);
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     if (e.dataTransfer) {
@@ -183,8 +180,8 @@ const ChatHistoryList = () => {
     >
       <ChatSearch filter={filter} setFilter={setFilter} />
       <TagFilter
-        selectedTag={selectedTag}
-        onSelectTag={setSelectedTag}
+        selectedTagId={selectedTagId}
+        onSelectTag={setSelectedTagId}
       />
       <div className='flex flex-col gap-2 text-gray-100 text-sm'>
         {Object.keys(chatFolders).map((folderId) => (

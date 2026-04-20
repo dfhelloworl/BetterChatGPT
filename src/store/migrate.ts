@@ -11,6 +11,9 @@ import {
   LocalStorageInterfaceV5ToV6,
   LocalStorageInterfaceV6ToV7,
   LocalStorageInterfaceV7oV8,
+  TagCollection,
+  Tag,
+  UNCATEGORIZED_TAG_ID,
 } from '@type/chat';
 import {
   _defaultChatConfig,
@@ -19,6 +22,7 @@ import {
 } from '@constants/chat';
 import { officialAPIEndpoint } from '@constants/auth';
 import defaultPrompts from '@constants/prompt';
+import { defaultTagColors, tagColorPalette } from '@constants/color';
 
 export const migrateV0 = (persistedState: LocalStorageInterfaceV0ToV1) => {
   persistedState.chats.forEach((chat) => {
@@ -103,4 +107,90 @@ export const migrateV7 = (persistedState: LocalStorageInterfaceV7oV8) => {
     if (chat.folder) chat.folder = folderNameToIdMap[chat.folder];
     chat.id = uuidv4();
   });
+};
+
+interface OldChatInterface {
+  id: string;
+  title: string;
+  folder?: string;
+  tag?: string;
+  messages: unknown[];
+  config: unknown;
+  titleSet: boolean;
+}
+
+export const migrateV8 = (persistedState: Record<string, unknown>) => {
+  const tags: TagCollection = {
+    [UNCATEGORIZED_TAG_ID]: {
+      id: UNCATEGORIZED_TAG_ID,
+      name: '未分类',
+      color: '#6b7280',
+      order: 0,
+      isDefault: true,
+    },
+  };
+
+  const tagNameToIdMap: Record<string, string> = {};
+  let tagOrder = 1;
+
+  const defaultTagNames = ['work', 'study', 'other'];
+  defaultTagNames.forEach((tagName) => {
+    const id = uuidv4();
+    const color = defaultTagColors[tagName] || '#6b7280';
+    const displayName = tagName === 'work' ? '工作' : tagName === 'study' ? '学习' : '其他';
+    tags[id] = {
+      id,
+      name: displayName,
+      color,
+      order: tagOrder++,
+    };
+    tagNameToIdMap[tagName] = id;
+  });
+
+  const chats = persistedState.chats as OldChatInterface[] | undefined;
+  if (chats) {
+    const usedColors = new Set(Object.values(tags).map((t) => t.color));
+    chats.forEach((chat) => {
+      if (chat.tag && !defaultTagNames.includes(chat.tag)) {
+        if (!tagNameToIdMap[chat.tag]) {
+          const id = uuidv4();
+          let color = '';
+          for (const c of tagColorPalette) {
+            if (!usedColors.has(c)) {
+              color = c;
+              usedColors.add(c);
+              break;
+            }
+          }
+          if (!color) {
+            color = tagColorPalette[Math.floor(Math.random() * tagColorPalette.length)];
+          }
+          tags[id] = {
+            id,
+            name: chat.tag,
+            color,
+            order: tagOrder++,
+          };
+          tagNameToIdMap[chat.tag] = id;
+        }
+      }
+    });
+
+    chats.forEach((chat) => {
+      const chatRecord = chat as unknown as Record<string, unknown>;
+      if (chat.tag) {
+        const tagId = tagNameToIdMap[chat.tag];
+        if (tagId) {
+          chatRecord.tagId = tagId;
+        } else {
+          chatRecord.tagId = UNCATEGORIZED_TAG_ID;
+        }
+      } else {
+        chatRecord.tagId = UNCATEGORIZED_TAG_ID;
+      }
+      delete chatRecord.tag;
+    });
+  }
+
+  persistedState.tags = tags;
 };

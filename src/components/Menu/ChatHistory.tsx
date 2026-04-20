@@ -10,8 +10,8 @@ import EditIcon from '@icon/EditIcon';
 import TickIcon from '@icon/TickIcon';
 import FolderIcon from '@icon/FolderIcon';
 import useStore from '@store/store';
-import { ChatTag } from '@type/chat';
-import { getTagColor, getTagTextColor } from '@utils/tag';
+import { Tag, UNCATEGORIZED_TAG_ID } from '@type/chat';
+import { getTagTextColor } from '@utils/tag';
 import TagContextMenu from './TagContextMenu';
 
 const ChatHistoryClass = {
@@ -25,19 +25,6 @@ const ChatHistoryClass = {
     'absolute inset-y-0 right-0 w-8 z-10 bg-gradient-to-l from-gray-800',
 };
 
-const getTagDisplayName = (tag: ChatTag, t: (key: string) => string): string => {
-  switch (tag) {
-    case 'work':
-      return t('tagWork');
-    case 'study':
-      return t('tagStudy');
-    case 'other':
-      return t('tagOther');
-    default:
-      return tag;
-  }
-};
-
 const ChatHistory = React.memo(
   ({ title, chatIndex }: { title: string; chatIndex: number }) => {
     const { t } = useTranslation();
@@ -45,9 +32,11 @@ const ChatHistory = React.memo(
     const setCurrentChatIndex = useStore((state) => state.setCurrentChatIndex);
     const setChats = useStore((state) => state.setChats);
     const chats = useStore((state) => state.chats);
+    const tags = useStore((state) => state.tags);
     const active = useStore((state) => state.currentChatIndex === chatIndex);
     const generating = useStore((state) => state.generating);
-    const tag = chats?.[chatIndex]?.tag;
+    const tagId = chats?.[chatIndex]?.tagId || UNCATEGORIZED_TAG_ID;
+    const tag: Tag | undefined = tags[tagId];
 
     const [isDelete, setIsDelete] = useState<boolean>(false);
     const [isEdit, setIsEdit] = useState<boolean>(false);
@@ -167,13 +156,13 @@ const ChatHistory = React.memo(
                     <span
                       className='inline-flex items-center gap-1 px-1.5 py-0.5 text-xs rounded flex-shrink-0'
                       style={{
-                        backgroundColor: getTagColor(tag),
-                        color: getTagTextColor(getTagColor(tag)),
+                        backgroundColor: tag.color,
+                        color: getTagTextColor(tag.color),
                       }}
-                      title={getTagDisplayName(tag, t)}
+                      title={tag.name}
                     >
                       <FolderIcon className='h-3 w-3' />
-                      <span className='max-w-16 truncate'>{getTagDisplayName(tag, t)}</span>
+                      <span className='max-w-16 truncate'>{tag.name}</span>
                     </span>
                   )}
                 </>
