@@ -2,6 +2,7 @@ import React, {
   DetailedHTMLProps,
   HTMLAttributes,
   memo,
+  useMemo,
   useState,
 } from 'react';
 
@@ -19,9 +20,15 @@ import CrossIcon from '@icon/CrossIcon';
 
 import useSubmit from '@hooks/useSubmit';
 
-import { ChatInterface } from '@type/chat';
+import { ChatInterface, Role } from '@type/chat';
 
-import { codeLanguageSubset } from '@constants/chat';
+import { codeLanguageSubset, defaultModel } from '@constants/chat';
+
+import {
+  getMessageContentTokens,
+  calculateMessageCost,
+  formatCost,
+} from '@utils/messageUtils';
 
 import RefreshButton from './Button/RefreshButton';
 import UpButton from './Button/UpButton';
@@ -56,6 +63,24 @@ const ContentView = memo(
     );
     const inlineLatex = useStore((state) => state.inlineLatex);
     const markdownMode = useStore((state) => state.markdownMode);
+    const model = useStore((state) =>
+      state.chats &&
+      state.chats.length > 0 &&
+      state.currentChatIndex >= 0 &&
+      state.currentChatIndex < state.chats.length &&
+      state.chats[state.currentChatIndex]
+        ? state.chats[state.currentChatIndex].config.model
+        : defaultModel
+    );
+
+    const { contentTokens, cost } = useMemo(() => {
+      const tokens = getMessageContentTokens(content);
+      const messageCost = calculateMessageCost(role as Role, tokens, model);
+      return {
+        contentTokens: tokens,
+        cost: messageCost,
+      };
+    }, [content, role, model]);
 
     const handleDelete = () => {
       const updatedChats: ChatInterface[] = JSON.parse(
@@ -103,6 +128,13 @@ const ContentView = memo(
       navigator.clipboard.writeText(content);
     };
 
+    const messageTypeLabel = useMemo(() => {
+      if (role === 'user') return '用户 (Prompt)';
+      if (role === 'assistant') return '助手 (Completion)';
+      if (role === 'system') return '系统 (Prompt)';
+      return role;
+    }, [role]);
+
     return (
       <>
         <div className='markdown prose w-full md:max-w-full break-words dark:prose-invert dark share-gpt-message'>
@@ -135,7 +167,7 @@ const ContentView = memo(
             <span className='whitespace-pre-wrap'>{content}</span>
           )}
         </div>
-        <div className='flex justify-end gap-2 w-full mt-2'>
+        <div className='flex justify-end gap-2 w-full mt-2 items-center'>
           {isDelete || (
             <>
               {!useStore.getState().generating &&
@@ -152,6 +184,20 @@ const ContentView = memo(
               <CopyButton onClick={handleCopy} />
               <EditButton setIsEdit={setIsEdit} />
               <DeleteButton setIsDelete={setIsDelete} />
+              
+              <div className='relative group'>
+                <button
+                  className='p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-xs'
+                  aria-label='token-info'
+                >
+                  {contentTokens} tokens
+                </button>
+                <div className='absolute bottom-full right-0 mb-2 px-3 py-2 bg-gray-800 dark:bg-gray-700 text-white text-xs rounded-md shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap pointer-events-none z-50'>
+                  <div className='font-medium'>{messageTypeLabel}</div>
+                  <div>内容: {contentTokens} tokens</div>
+                  <div>费用: {formatCost(cost)}</div>
+                </div>
+              </div>
             </>
           )}
           {isDelete && (

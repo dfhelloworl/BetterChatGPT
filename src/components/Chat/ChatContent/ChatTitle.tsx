@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { shallow } from 'zustand/shallow';
 import useStore from '@store/store';
 import ConfigMenu from '@components/ConfigMenu';
 import { ChatInterface, ConfigInterface } from '@type/chat';
-import { _defaultChatConfig } from '@constants/chat';
+import { _defaultChatConfig, defaultModel } from '@constants/chat';
+import { calculateMessagesCost, formatCost } from '@utils/messageUtils';
 
 const ChatTitle = React.memo(() => {
   const { t } = useTranslation('model');
@@ -18,9 +19,25 @@ const ChatTitle = React.memo(() => {
         : undefined,
     shallow
   );
+  const messages = useStore(
+    (state) =>
+      state.chats &&
+      state.chats.length > 0 &&
+      state.currentChatIndex >= 0 &&
+      state.currentChatIndex < state.chats.length
+        ? state.chats[state.currentChatIndex].messages
+        : [],
+    shallow
+  );
   const setChats = useStore((state) => state.setChats);
   const currentChatIndex = useStore((state) => state.currentChatIndex);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+
+  const model = config?.model || defaultModel;
+
+  const { totalTokens, totalCost } = useMemo(() => {
+    return calculateMessagesCost(messages, model);
+  }, [messages, model]);
 
   const setConfig = (config: ConfigInterface) => {
     const updatedChats: ChatInterface[] = JSON.parse(
@@ -30,7 +47,6 @@ const ChatTitle = React.memo(() => {
     setChats(updatedChats);
   };
 
-  // for migrating from old ChatInterface to new ChatInterface (with config)
   useEffect(() => {
     const chats = useStore.getState().chats;
     if (chats && chats.length > 0 && currentChatIndex !== -1 && !config) {
@@ -66,6 +82,11 @@ const ChatTitle = React.memo(() => {
         <div className='text-center p-1 rounded-md bg-gray-300/20 dark:bg-gray-900/10 hover:bg-gray-300/50 dark:hover:bg-gray-900/50'>
           {t('frequencyPenalty.label')}: {config.frequency_penalty}
         </div>
+        {messages.length > 0 && (
+          <div className='text-center p-1 rounded-md bg-green-500/10 dark:bg-green-500/10 text-green-700 dark:text-green-400 font-medium'>
+            会话消耗: {totalTokens} tokens / {formatCost(totalCost)}
+          </div>
+        )}
       </div>
       {isModalOpen && (
         <ConfigMenu
