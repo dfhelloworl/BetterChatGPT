@@ -147,6 +147,7 @@ const EditView = ({
         setIsModalOpen={setIsModalOpen}
         setIsEdit={setIsEdit}
         _setContent={_setContent}
+        inputContent={_content}
       />
       {isModalOpen && (
         <PopupModal
@@ -168,6 +169,7 @@ const EditViewButtons = memo(
     setIsModalOpen,
     setIsEdit,
     _setContent,
+    inputContent,
   }: {
     sticky?: boolean;
     handleGenerate: () => void;
@@ -175,10 +177,10 @@ const EditViewButtons = memo(
     setIsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
     setIsEdit: React.Dispatch<React.SetStateAction<boolean>>;
     _setContent: React.Dispatch<React.SetStateAction<string>>;
+    inputContent: string;
   }) => {
     const { t } = useTranslation();
     const generating = useStore.getState().generating;
-    const advancedMode = useStore((state) => state.advancedMode);
 
     return (
       <div className='flex'>
@@ -238,7 +240,7 @@ const EditViewButtons = memo(
             </button>
           )}
         </div>
-        {sticky && advancedMode && <TokenCount />}
+        {sticky && <TokenCount inputContent={inputContent} />}
         <CommandPrompt _setContent={_setContent} />
       </div>
     );

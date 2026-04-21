@@ -2,11 +2,26 @@ import React, { useEffect, useMemo, useState } from 'react';
 import useStore from '@store/store';
 import { shallow } from 'zustand/shallow';
 
-import countTokens from '@utils/messageUtils';
-import { modelCost } from '@constants/chat';
+import countTokens, { countStringTokens } from '@utils/messageUtils';
+import { modelCost, modelMaxToken, defaultModel } from '@constants/chat';
+import { ModelOptions } from '@type/chat';
 
-const TokenCount = React.memo(() => {
-  const [tokenCount, setTokenCount] = useState<number>(0);
+const getSafeModelCost = (model: string) => {
+  const modelKey = model as ModelOptions;
+  return modelCost[modelKey] || modelCost[defaultModel];
+};
+
+const getSafeModelMaxToken = (model: string) => {
+  const modelKey = model as ModelOptions;
+  return modelMaxToken[modelKey] || modelMaxToken[defaultModel];
+};
+
+interface TokenCountProps {
+  inputContent?: string;
+}
+
+const TokenCount = React.memo(({ inputContent = '' }: TokenCountProps) => {
+  const [contextTokenCount, setContextTokenCount] = useState<number>(0);
   const generating = useStore((state) => state.generating);
   const messages = useStore(
     (state) =>
@@ -27,25 +42,39 @@ const TokenCount = React.memo(() => {
     state.currentChatIndex < state.chats.length &&
     state.chats[state.currentChatIndex]
       ? state.chats[state.currentChatIndex].config.model
-      : 'gpt-3.5-turbo'
+      : defaultModel
   );
 
+  const inputTokens = useMemo(() => {
+    return countStringTokens(inputContent);
+  }, [inputContent]);
+
   const cost = useMemo(() => {
-    const price =
-      modelCost[model].prompt.price *
-      (tokenCount / modelCost[model].prompt.unit);
-    return price.toPrecision(3);
-  }, [model, tokenCount]);
+    const costModel = getSafeModelCost(model);
+    const totalTokens = contextTokenCount + inputTokens;
+    const promptPrice =
+      costModel.prompt.price *
+      (totalTokens / costModel.prompt.unit);
+    
+    const estimatedCompletionTokens = Math.min(
+      getSafeModelMaxToken(model) - totalTokens,
+      1000
+    );
+    const completionPrice =
+      costModel.completion.price *
+      (Math.max(0, estimatedCompletionTokens) / costModel.completion.unit);
+    
+    const totalPrice = promptPrice + completionPrice;
+    return totalPrice.toPrecision(3);
+  }, [model, contextTokenCount, inputTokens]);
 
   useEffect(() => {
-    if (!generating) setTokenCount(countTokens(messages, model));
-  }, [messages, generating]);
+    if (!generating) setContextTokenCount(countTokens(messages, model));
+  }, [messages, generating, model]);
 
   return (
-    <div className='absolute top-[-16px] right-0'>
-      <div className='text-xs italic text-gray-900 dark:text-gray-300'>
-        Tokens: {tokenCount} (${cost})
-      </div>
+    <div className='text-xs italic text-gray-900 dark:text-gray-300'>
+      输入 token ~ {inputTokens} / 上下文 ~ {contextTokenCount} / 本次预估 ~ ${cost}
     </div>
   );
 });
