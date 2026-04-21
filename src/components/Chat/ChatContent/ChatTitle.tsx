@@ -5,7 +5,8 @@ import useStore from '@store/store';
 import ConfigMenu from '@components/ConfigMenu';
 import { ChatInterface, ConfigInterface } from '@type/chat';
 import { _defaultChatConfig, defaultModel } from '@constants/chat';
-import { calculateMessagesCost, formatCost } from '@utils/messageUtils';
+import useTokenUsage from '@hooks/useTokenUsage';
+import { ModelOptions } from '@type/chat';
 
 const ChatTitle = React.memo(() => {
   const { t } = useTranslation('model');
@@ -34,10 +35,11 @@ const ChatTitle = React.memo(() => {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
 
   const model = config?.model || defaultModel;
+  const { calculateChatTokenInfo, formatCost } = useTokenUsage();
 
   const { totalTokens, totalCost } = useMemo(() => {
-    return calculateMessagesCost(messages, model);
-  }, [messages, model]);
+    return calculateChatTokenInfo(messages, model as ModelOptions);
+  }, [messages, model, calculateChatTokenInfo]);
 
   const setConfig = (config: ConfigInterface) => {
     const updatedChats: ChatInterface[] = JSON.parse(
