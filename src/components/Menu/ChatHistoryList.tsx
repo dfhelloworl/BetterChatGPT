@@ -51,9 +51,11 @@ const ChatHistoryList = () => {
 
     if (chats) {
       chats.forEach((chat, index) => {
+        if (!chat) return;
+
         const _filterLowerCase = filterRef.current.toLowerCase();
-        const _chatTitle = chat.title.toLowerCase();
-        const _chatFolderName = chat.folder
+        const _chatTitle = chat.title?.toLowerCase() || '';
+        const _chatFolderName = chat.folder && folders[chat.folder]
           ? folders[chat.folder].name.toLowerCase()
           : '';
 
@@ -70,7 +72,7 @@ const ChatHistoryList = () => {
           return;
         }
 
-        if (!chat.folder) {
+        if (!chat.folder || !folders[chat.folder]) {
           _noFolders.push({ title: chat.title, index: index, id: chat.id });
         } else {
           if (!_folders[chat.folder]) _folders[_chatFolderName] = [];

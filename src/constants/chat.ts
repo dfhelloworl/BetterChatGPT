@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { ChatInterface, ConfigInterface, ModelOptions } from '@type/chat';
+import { ChatInterface, ConfigInterface, ModelOptions, UNCATEGORIZED_TAG_ID } from '@type/chat';
 import useStore from '@store/store';
 
 const date = new Date();
@@ -162,6 +162,7 @@ export const generateDefaultChat = (
   config: { ...useStore.getState().defaultChatConfig },
   titleSet: false,
   folder,
+  tagId: UNCATEGORIZED_TAG_ID,
 });
 
 export const codeLanguageSubset = [
