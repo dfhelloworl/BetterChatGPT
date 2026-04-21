@@ -9,13 +9,11 @@ export interface MessageInterface {
   content: string;
 }
 
-export type ChatTag = 'work' | 'study' | 'other' | string;
-
 export interface ChatInterface {
   id: string;
   title: string;
   folder?: string;
-  tag?: ChatTag;
+  tagId?: string;
   messages: MessageInterface[];
   config: ConfigInterface;
   titleSet: boolean;
@@ -51,6 +49,20 @@ export interface Folder {
   order: number;
   color?: string;
 }
+
+export interface TagCollection {
+  [tagId: string]: Tag;
+}
+
+export interface Tag {
+  id: string;
+  name: string;
+  color: string;
+  order: number;
+  isDefault?: boolean;
+}
+
+export const UNCATEGORIZED_TAG_ID = 'uncategorized';
 
 export type ModelOptions =
   | 'gpt-4o'

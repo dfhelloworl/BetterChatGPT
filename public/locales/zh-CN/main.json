@@ -50,6 +50,9 @@
   "tagWork": "工作",
   "tagStudy": "学习",
   "tagOther": "其他",
-  "customTag": "自定义标签",
-  "enterTagName": "输入标签名称…"
+  "customTag": "新建标签",
+  "enterTagName": "输入标签名称…",
+  "rename": "重命名",
+  "changeColor": "更改颜色",
+  "deleteTag": "删除标签"
 }
