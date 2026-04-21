@@ -1,6 +1,8 @@
-import { MessageInterface, ModelOptions, TotalTokenUsed } from '@type/chat';
+import { MessageInterface, ModelOptions, Role, TotalTokenUsed } from '@type/chat';
 
 import useStore from '@store/store';
+
+import { modelCost, defaultModel } from '@constants/chat';
 
 import { Tiktoken } from '@dqbd/tiktoken/lite';
 const cl100k_base = await import('@dqbd/tiktoken/encoders/cl100k_base.json');
@@ -155,6 +157,70 @@ export const updateTotalTokenUsed = (
     completionTokens: completionTokens + newCompletionTokens,
   };
   setTotalTokenUsed(updatedTotalTokenUsed);
+};
+
+export const getMessageContentTokens = (content: string): number => {
+  if (!content || content.length === 0) return 0;
+  return encoder.encode(content, 'all').length;
+};
+
+export const isPromptMessage = (role: Role): boolean => {
+  return role === 'user' || role === 'system';
+};
+
+export const isCompletionMessage = (role: Role): boolean => {
+  return role === 'assistant';
+};
+
+export const calculateMessageCost = (
+  role: Role,
+  contentTokens: number,
+  model: ModelOptions
+): number => {
+  const costModel = modelCost[model] || modelCost[defaultModel];
+  
+  if (isPromptMessage(role)) {
+    return (costModel.prompt.price / costModel.prompt.unit) * contentTokens;
+  } else {
+    return (costModel.completion.price / costModel.completion.unit) * contentTokens;
+  }
+};
+
+export const calculateMessagesCost = (
+  messages: MessageInterface[],
+  model: ModelOptions
+): {
+  totalTokens: number;
+  totalCost: number;
+  breakdown: {
+    tokens: number;
+    cost: number;
+    role: Role;
+  }[];
+} => {
+  const breakdown = messages.map((msg) => {
+    const tokens = getMessageContentTokens(msg.content);
+    const cost = calculateMessageCost(msg.role, tokens, model);
+    return {
+      tokens,
+      cost,
+      role: msg.role,
+    };
+  });
+
+  const totalTokens = breakdown.reduce((sum, item) => sum + item.tokens, 0);
+  const totalCost = breakdown.reduce((sum, item) => sum + item.cost, 0);
+
+  return {
+    totalTokens,
+    totalCost,
+    breakdown,
+  };
+};
+
+export const formatCost = (cost: number): string => {
+  if (cost === 0) return '$0.000';
+  return '$' + cost.toPrecision(3);
 };
 
 export default countTokens;
