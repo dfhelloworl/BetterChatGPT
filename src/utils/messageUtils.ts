@@ -38,6 +38,11 @@ export const getChatGPTEncoding = (
   return encoder.encode(serialized, 'all');
 };
 
+export const countStringTokens = (text: string): number => {
+  if (!text || text.length === 0) return 0;
+  return encoder.encode(text, 'all').length;
+};
+
 const countTokens = (messages: MessageInterface[], model: ModelOptions) => {
   if (messages.length === 0) return 0;
   return getChatGPTEncoding(messages, model).length;
