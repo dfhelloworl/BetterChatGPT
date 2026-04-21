@@ -19,16 +19,11 @@ import TickIcon from '@icon/TickIcon';
 import CrossIcon from '@icon/CrossIcon';
 
 import useSubmit from '@hooks/useSubmit';
+import useTokenUsage from '@hooks/useTokenUsage';
 
 import { ChatInterface, Role } from '@type/chat';
 
 import { codeLanguageSubset, defaultModel } from '@constants/chat';
-
-import {
-  getMessageContentTokens,
-  calculateMessageCost,
-  formatCost,
-} from '@utils/messageUtils';
 
 import RefreshButton from './Button/RefreshButton';
 import UpButton from './Button/UpButton';
@@ -73,14 +68,20 @@ const ContentView = memo(
         : defaultModel
     );
 
+    const { countStringTokens, calculateMessageCost, formatCost, getRoleLabel } = useTokenUsage();
+
     const { contentTokens, cost } = useMemo(() => {
-      const tokens = getMessageContentTokens(content);
+      const tokens = countStringTokens(content);
       const messageCost = calculateMessageCost(role as Role, tokens, model);
       return {
         contentTokens: tokens,
         cost: messageCost,
       };
-    }, [content, role, model]);
+    }, [content, role, model, countStringTokens, calculateMessageCost]);
+
+    const messageTypeLabel = useMemo(() => {
+      return getRoleLabel(role as Role);
+    }, [role, getRoleLabel]);
 
     const handleDelete = () => {
       const updatedChats: ChatInterface[] = JSON.parse(
@@ -127,13 +128,6 @@ const ContentView = memo(
     const handleCopy = () => {
       navigator.clipboard.writeText(content);
     };
-
-    const messageTypeLabel = useMemo(() => {
-      if (role === 'user') return '用户 (Prompt)';
-      if (role === 'assistant') return '助手 (Completion)';
-      if (role === 'system') return '系统 (Prompt)';
-      return role;
-    }, [role]);
 
     return (
       <>
