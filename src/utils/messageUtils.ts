@@ -11,31 +11,80 @@ const encoder = new Tiktoken(
     ...cl100k_base.special_tokens,
     '<|im_start|>': 100264,
     '<|im_end|>': 100265,
-    '<|im_sep|>': 100266,
   },
   cl100k_base.pat_str
 );
 
-// https://github.com/dqbd/tiktoken/issues/23#issuecomment-1483317174
+const isGpt35TurboLegacy = (model: ModelOptions): boolean => {
+  return model === 'gpt-3.5-turbo' || model === 'gpt-3.5-turbo-0301';
+};
+
 export const getChatGPTEncoding = (
   messages: MessageInterface[],
   model: ModelOptions
-) => {
-  const isGpt3 = model === 'gpt-3.5-turbo';
+): number => {
+  let tokensPerMessage: number;
+  let tokensPerName: number;
 
-  const msgSep = isGpt3 ? '\n' : '';
-  const roleSep = isGpt3 ? '\n' : '<|im_sep|>';
+  if (isGpt35TurboLegacy(model)) {
+    tokensPerMessage = 4;
+    tokensPerName = -1;
+  } else {
+    tokensPerMessage = 3;
+    tokensPerName = 1;
+  }
 
-  const serialized = [
-    messages
-      .map(({ role, content }) => {
-        return `<|im_start|>${role}${roleSep}${content}<|im_end|>`;
-      })
-      .join(msgSep),
-    `<|im_start|>assistant${roleSep}`,
-  ].join(msgSep);
+  let numTokens = 0;
 
-  return encoder.encode(serialized, 'all');
+  for (const message of messages) {
+    numTokens += tokensPerMessage;
+    numTokens += encoder.encode(message.role).length;
+    numTokens += encoder.encode(message.content).length;
+  }
+
+  numTokens += 3;
+
+  return numTokens;
+};
+
+export const getChatGPTEncodingDetailed = (
+  messages: MessageInterface[],
+  model: ModelOptions
+): {
+  totalTokens: number;
+  messageTokens: number[];
+  formatOverhead: number;
+} => {
+  let tokensPerMessage: number;
+  let tokensPerName: number;
+
+  if (isGpt35TurboLegacy(model)) {
+    tokensPerMessage = 4;
+    tokensPerName = -1;
+  } else {
+    tokensPerMessage = 3;
+    tokensPerName = 1;
+  }
+
+  const messageTokens: number[] = [];
+  let totalMessageTokens = 0;
+
+  for (const message of messages) {
+    const roleTokens = encoder.encode(message.role).length;
+    const contentTokens = encoder.encode(message.content).length;
+    const msgTotal = tokensPerMessage + roleTokens + contentTokens;
+    messageTokens.push(msgTotal);
+    totalMessageTokens += msgTotal;
+  }
+
+  const replyPrimerTokens = 3;
+  const formatOverhead = messages.length * tokensPerMessage + replyPrimerTokens;
+
+  return {
+    totalTokens: totalMessageTokens + replyPrimerTokens,
+    messageTokens,
+    formatOverhead,
+  };
 };
 
 export const countStringTokens = (text: string): number => {
@@ -43,9 +92,9 @@ export const countStringTokens = (text: string): number => {
   return encoder.encode(text, 'all').length;
 };
 
-const countTokens = (messages: MessageInterface[], model: ModelOptions) => {
+const countTokens = (messages: MessageInterface[], model: ModelOptions): number => {
   if (messages.length === 0) return 0;
-  return getChatGPTEncoding(messages, model).length;
+  return getChatGPTEncoding(messages, model);
 };
 
 export const limitMessageTokens = (
@@ -59,7 +108,6 @@ export const limitMessageTokens = (
   const isSystemFirstMessage = messages[0]?.role === 'system';
   let retainSystemMessage = false;
 
-  // Check if the first message is a system message and if it fits within the token limit
   if (isSystemFirstMessage) {
     const systemTokenCount = countTokens([messages[0]], model);
     if (systemTokenCount < limit) {
@@ -68,8 +116,6 @@ export const limitMessageTokens = (
     }
   }
 
-  // Iterate through messages in reverse order, adding them to the limitedMessages array
-  // until the token limit is reached (excludes first message)
   for (let i = messages.length - 1; i >= 1; i--) {
     const count = countTokens([messages[i]], model);
     if (count + tokenCount > limit) break;
@@ -77,12 +123,9 @@ export const limitMessageTokens = (
     limitedMessages.unshift({ ...messages[i] });
   }
 
-  // Process first message
   if (retainSystemMessage) {
-    // Insert the system message in the third position from the end
     limitedMessages.splice(-3, 0, { ...messages[0] });
   } else if (!isSystemFirstMessage) {
-    // Check if the first message (non-system) can fit within the limit
     const firstMessageTokenCount = countTokens([messages[0]], model);
     if (firstMessageTokenCount + tokenCount < limit) {
       limitedMessages.unshift({ ...messages[0] });
